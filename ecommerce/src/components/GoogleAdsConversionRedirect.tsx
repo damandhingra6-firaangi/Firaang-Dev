@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { trackGoogleAdsConversion } from "@/lib/analytics-vendors";
 import {
   GOOGLE_ADS_CONVERSION_HANDOFF_KEY,
@@ -25,13 +26,11 @@ export default function GoogleAdsConversionRedirect() {
       rawHandoff = window.sessionStorage.getItem(GOOGLE_ADS_CONVERSION_HANDOFF_KEY);
       window.sessionStorage.removeItem(GOOGLE_ADS_CONVERSION_HANDOFF_KEY);
     } catch {
-      window.location.replace("/");
       return;
     }
 
     const handoff = parseGoogleAdsConversionHandoff(rawHandoff, window.location.origin);
     if (!handoff) {
-      window.location.replace("/");
       return;
     }
 
@@ -46,5 +45,22 @@ export default function GoogleAdsConversionRedirect() {
     }, 1_000);
   }, []);
 
-  return null;
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#F8F5F0] px-6 text-center text-[#302925]">
+      <div className="max-w-lg">
+        <h1 className="text-xl font-semibold">Google Ads conversion</h1>
+        <p className="mt-3 text-sm leading-6 text-[#756A63]">
+          This page records a purchase conversion only after a verified checkout.
+          If opened directly, no purchase conversion is sent. Site-wide Google tags
+          can still be checked here with Tag Assistant.
+        </p>
+        <Link
+          href="/"
+          className="mt-6 inline-flex rounded-full bg-[#B54847] px-5 py-3 text-sm font-semibold text-white"
+        >
+          Return to Firaang
+        </Link>
+      </div>
+    </main>
+  );
 }
