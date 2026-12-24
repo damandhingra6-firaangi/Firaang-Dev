@@ -60,6 +60,8 @@ export type GridProduct = {
   tags?: string[];
   /** ISO-8601 date-time when the product was made available on the storefront. */
   publishedAt?: string;
+  /** ISO-8601 date-time of the most recent Shopify product update. */
+  updatedAt?: string;
   category?: string;
   categorySlug?: string;
   subCategory?: string;

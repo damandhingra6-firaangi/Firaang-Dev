@@ -1,19 +1,42 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import JewelleryComingSoonGate from "@/components/JewelleryComingSoonGate";
 import ShopListing from "@/components/ShopListing";
 import { isJewellerySlug } from "@/lib/jewellery";
-import { getStorefrontProducts } from "@/lib/shopify";
-import { buildCategoryTree, slugify } from "@/lib/product-taxonomy";
+import { createPageMetadata } from "@/lib/seo";
+import { getStorefrontProducts, getStorefrontProductsForMetadata } from "@/lib/shopify";
+import { buildPopulatedCategoryTree, slugify } from "@/lib/product-taxonomy";
+import { humanizeHandle } from "@/lib/text";
 
 type CategoryPageProps = {
   params: Promise<{ category: string; subCategory: string }>;
   searchParams?: Promise<{ q?: string; audience?: string }>;
 };
 
-// Helper function to normalize slugs for comparison
-function normalizeSlug(slug: string): string {
-  return slugify(slug);
+export async function generateMetadata({ params, searchParams }: CategoryPageProps): Promise<Metadata> {
+  const [{ category: categorySlug, subCategory: subCategorySlug }, filters] = await Promise.all([
+    params,
+    searchParams ?? Promise.resolve({ q: undefined, audience: undefined }),
+  ]);
+  const products = await getStorefrontProductsForMetadata(1000, { allProducts: true, detailLevel: "summary" });
+  const categoryTree = buildPopulatedCategoryTree(products);
+  const categoryNode = categoryTree.find((category) => slugify(category.slug) === slugify(categorySlug));
+  const subCategoryNode = categoryNode?.subCategories.find(
+    (subCategory) => slugify(subCategory.slug) === slugify(subCategorySlug),
+  );
+  const categoryName = categoryNode?.name ?? humanizeHandle(categorySlug);
+  const subCategoryName = subCategoryNode?.name ?? humanizeHandle(subCategorySlug);
+
+  return createPageMetadata({
+    title: `${subCategoryName} | ${categoryName}`,
+    description: `Browse ${subCategoryName.toLowerCase()} in ${categoryName.toLowerCase()} from Firaang.`,
+    path: `/shop/${encodeURIComponent(categorySlug)}/${encodeURIComponent(subCategorySlug)}`,
+    noIndex:
+      isJewellerySlug(categorySlug) ||
+      isJewellerySlug(subCategorySlug) ||
+      Boolean(filters.q?.trim() || filters.audience?.trim()),
+  });
 }
 
 export default async function CategorySubCategoryPage({
@@ -35,16 +58,16 @@ export default async function CategorySubCategoryPage({
     );
   }
 
-  const storefrontProducts = await getStorefrontProducts(250, { detailLevel: "full" });
+  const storefrontProducts = await getStorefrontProducts(1000, { allProducts: true, detailLevel: "full" });
   const products = storefrontProducts;
 
   // Build category tree to validate the requested category and sub-category exist
-  const categoryTree = buildCategoryTree(products);
+  const categoryTree = buildPopulatedCategoryTree(products);
 
   // Find the category by slug
-  const normalizedCategorySlug = normalizeSlug(categorySlug);
+  const normalizedCategorySlug = slugify(categorySlug);
   const categoryNode = categoryTree.find(
-    (cat) => normalizeSlug(cat.slug) === normalizedCategorySlug
+    (cat) => slugify(cat.slug) === normalizedCategorySlug
   );
 
   if (!categoryNode) {
@@ -52,12 +75,18 @@ export default async function CategorySubCategoryPage({
   }
 
   // Find the sub-category by slug
-  const normalizedSubCategorySlug = normalizeSlug(subCategorySlug);
+  const normalizedSubCategorySlug = slugify(subCategorySlug);
   const subCategoryNode = categoryNode.subCategories.find(
-    (subCat) => normalizeSlug(subCat.slug) === normalizedSubCategorySlug
+    (subCat) => slugify(subCat.slug) === normalizedSubCategorySlug
   );
 
-  if (!subCategoryNode) {
+  const subCategoryProducts = storefrontProducts.filter(
+    (product) =>
+      product.categorySlug?.toLowerCase() === categoryNode.slug.toLowerCase() &&
+      product.subCategorySlug?.toLowerCase() === subCategoryNode?.slug.toLowerCase(),
+  );
+
+  if (!subCategoryNode || subCategoryProducts.length === 0) {
     notFound();
   }
 
@@ -65,7 +94,7 @@ export default async function CategorySubCategoryPage({
     <main>
       <nav aria-label="SEO subcategory product links" className="sr-only">
         <ul>
-          {products
+          {subCategoryProducts
             .filter((product) => Boolean(product.handle?.trim()))
             .slice(0, 300)
             .map((product) => (
@@ -78,7 +107,8 @@ export default async function CategorySubCategoryPage({
       <Navbar activeSection="shop" />
       <div className="h-[68px] md:h-[72px]" />
       <ShopListing
-        products={products}
+        products={subCategoryProducts}
+        categoryOptions={categoryTree}
         initialQuery={query}
         initialCategory={categoryNode.name}
         initialSubCategory={subCategoryNode.name}

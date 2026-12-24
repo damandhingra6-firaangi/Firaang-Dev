@@ -84,11 +84,15 @@ function shouldNoIndexShopPage(params: ShopSearchParams) {
   }
 
   if (params.collection?.trim()) {
-    return false;
+    return true;
+  }
+
+  if (params.audience?.trim()) {
+    return true;
   }
 
   if (params.category?.trim() || params.subCategory?.trim()) {
-    return Boolean(params.q?.trim()) || normalizeShopPromoSection(params.section) !== "shop";
+    return Boolean(params.q?.trim() || params.subCategory?.trim()) || normalizeShopPromoSection(params.section) !== "shop";
   }
 
   return Boolean(params.q?.trim()) || normalizeShopPromoSection(params.section) !== "shop";

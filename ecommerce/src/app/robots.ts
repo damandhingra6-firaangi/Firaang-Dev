@@ -22,8 +22,6 @@ export default function robots(): MetadataRoute.Robots {
           "/track-order/",
           "/order-success",
           "/order-success/",
-          "/exchange-return",
-          "/exchange-return/",
         ],
       },
     ],

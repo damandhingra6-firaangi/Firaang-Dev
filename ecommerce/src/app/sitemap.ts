@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
 import { getStorefrontProducts } from "@/lib/shopify";
-import { buildCategoryTree } from "@/lib/product-taxonomy";
+import { buildCategoryTree, slugify } from "@/lib/product-taxonomy";
 import { isJewellerySlug } from "@/lib/jewellery";
 import { getSiteUrl } from "@/lib/site";
 
-const STATIC_ROUTES = ["/", "/about", "/contact", "/shop", "/products", "/privacy-policy", "/shipping-policy", "/terms-and-conditions", "/pod-policy", "/size-guide"];
+export const revalidate = 300;
+
+const STATIC_ROUTES = ["/", "/about", "/contact", "/shop", "/privacy-policy", "/shipping-policy", "/terms-and-conditions", "/pod-policy", "/size-guide"];
 type SitemapEntry = MetadataRoute.Sitemap[number];
 
 function isIndexableCategorySlug(slug?: string | null) {
@@ -34,35 +36,49 @@ function isIndexableProduct(product: { handle?: string | null; category?: string
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
-  const now = new Date();
 
-  const products = await getStorefrontProducts(1000, { detailLevel: "summary" });
+  const products = await getStorefrontProducts(1000, {
+    allProducts: true,
+    detailLevel: "summary",
+    throwOnError: true,
+  });
+  const indexableProducts = products.filter(isIndexableProduct);
   const categoryTree = buildCategoryTree(products);
 
   const staticEntries: SitemapEntry[] = STATIC_ROUTES.map((path) => ({
     url: `${siteUrl}${path}`,
-    lastModified: now,
     changeFrequency: path === "/" ? ("daily" as const) : ("weekly" as const),
     priority: path === "/" ? 1 : path === "/shop" ? 0.9 : 0.7,
   }));
 
   const categoryEntries: SitemapEntry[] = categoryTree
-    .filter((category) => isIndexableCategorySlug(category.slug))
+    .filter((category) => {
+      const categorySlug = category.slug.toLowerCase();
+      return isIndexableCategorySlug(category.slug) && indexableProducts.some(
+        (product) => (product.categorySlug ?? slugify(product.category ?? "")).toLowerCase() === categorySlug,
+      );
+    })
     .flatMap((category) => {
       const categoryPath = `/shop/${encodeURIComponent(category.slug)}`;
+      const categoryProducts = indexableProducts.filter(
+        (product) => (product.categorySlug ?? slugify(product.category ?? "")).toLowerCase() === category.slug.toLowerCase(),
+      );
 
       return [
         {
           url: `${siteUrl}${categoryPath}`,
-          lastModified: now,
           changeFrequency: "weekly" as const,
           priority: 0.8,
         },
         ...category.subCategories
-          .filter((subCategory) => isIndexableCategorySlug(subCategory.slug))
+          .filter((subCategory) =>
+            isIndexableCategorySlug(subCategory.slug) &&
+            categoryProducts.some(
+              (product) => (product.subCategorySlug ?? slugify(product.subCategory ?? "")).toLowerCase() === subCategory.slug.toLowerCase(),
+            ),
+          )
           .map((subCategory) => ({
             url: `${siteUrl}${categoryPath}/${encodeURIComponent(subCategory.slug)}`,
-            lastModified: now,
             changeFrequency: "weekly" as const,
             priority: 0.75,
           })),
@@ -70,22 +86,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
   const seenHandles = new Set<string>();
-  const productEntries: SitemapEntry[] = products
+  const productEntries: SitemapEntry[] = indexableProducts
     .filter((product) => {
       const handle = product.handle?.trim().toLowerCase();
-      if (!handle || seenHandles.has(handle) || !isIndexableProduct(product)) {
+      if (!handle || seenHandles.has(handle)) {
         return false;
       }
 
       seenHandles.add(handle);
       return true;
     })
-    .map((product) => ({
-      url: `${siteUrl}/products/${encodeURIComponent(product.handle!.trim())}`,
-      lastModified: product.publishedAt ? new Date(product.publishedAt) : now,
-      changeFrequency: "weekly" as const,
-      priority: 0.64,
-    }));
+    .map((product) => {
+      const lastModified = product.updatedAt ? new Date(product.updatedAt) : undefined;
+
+      return {
+        url: `${siteUrl}/products/${encodeURIComponent(product.handle!.trim())}`,
+        ...(lastModified && Number.isFinite(lastModified.getTime()) ? { lastModified } : {}),
+        changeFrequency: "weekly" as const,
+        priority: 0.64,
+      };
+    });
 
   return [...staticEntries, ...categoryEntries, ...productEntries];
 }

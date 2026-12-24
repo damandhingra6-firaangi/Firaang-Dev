@@ -26,6 +26,27 @@ const DESCRIPTION_SECTION_LABELS = [
 ];
 
 const DESCRIPTION_SECTION_SET = new Set(DESCRIPTION_SECTION_LABELS.map((label) => label.toLowerCase()));
+const PRODUCT_ATTRIBUTE_LABELS = new Set([
+  "brand",
+  "care",
+  "color",
+  "colour",
+  "comfort",
+  "fabric",
+  "fabric weight",
+  "feel",
+  "fit",
+  "length",
+  "material",
+  "occasion",
+  "pattern",
+  "size",
+  "sleeve",
+  "style",
+  "type",
+  "weight",
+  "work",
+]);
 
 export function decodeHtmlEntities(value: string) {
   if (!value) {
@@ -193,16 +214,15 @@ export function formatProductDescriptionBlocks(description: string): ProductDesc
 }
 
 export function getProductDescriptionSummary(description: string, maxLength = 120) {
-  const normalized = normalizeProductDescriptionText(description);
-
-  if (!normalized) {
-    return null;
-  }
-
-  const firstParagraph = normalized
-    .split(/\n{2,}/)
-    .map((block) => block.replace(/\n+/g, " ").replace(/\s+/g, " ").trim().replace(/^[-*\u2022]\s+/, ""))
-    .find(Boolean);
+  const firstParagraph = formatProductDescriptionBlocks(description)
+    .find((block) => {
+      const label =
+        block.type === "label"
+          ? block.label.toLowerCase()
+          : block.text.match(/^([^:]{2,40}):\s*.+$/)?.[1]?.trim().toLowerCase();
+      return !label || !PRODUCT_ATTRIBUTE_LABELS.has(label);
+    })
+    ?.text.replace(/\n+/g, " ").replace(/\s+/g, " ").trim().replace(/^[-*\u2022]\s+/, "");
 
   if (!firstParagraph) {
     return null;
