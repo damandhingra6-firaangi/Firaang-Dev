@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import Navbar from "@/components/Navbar";
 import Newsletter from "@/components/Newsletter";
@@ -62,11 +62,30 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const { product } = await resolveProduct(handle);
 
   if (!product) {
+    const title = "Product not found";
+    const description = "We couldn't find this product.";
+    const canonicalPath = `/products/${encodeURIComponent(handle)}`;
+
     return {
-      title: `Product not found | ${SITE_NAME}`,
+      title,
+      description,
+      alternates: {
+        canonical: canonicalPath,
+      },
+      openGraph: {
+        title,
+        description,
+        url: canonicalPath,
+        type: "website",
+      },
+      twitter: {
+        card: "summary",
+        title,
+        description,
+      },
       robots: {
         index: false,
-        follow: false,
+        follow: true,
       },
     };
   }
@@ -123,7 +142,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   if (redirectedHandle && redirectedHandle.toLowerCase() !== decodeURIComponent(handle).toLowerCase()) {
     const canonicalPath = `/products/${encodeURIComponent(redirectedHandle)}`;
-    redirect(canonicalPath);
+    permanentRedirect(canonicalPath);
   }
 
   const siteUrl = getSiteUrl();
@@ -151,7 +170,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     { name: product.name, url: productUrl },
   ];
 
-  const productSchema = await buildProductSchema(product, productUrl);
+  const productSchema = buildProductSchema(product, productUrl);
   const breadcrumbSchema = buildBreadcrumbSchema(breadcrumbItems);
 
   return (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GridProduct } from "./catalog";
-import { applyProductFilters, deriveProductTaxonomy, isCanonicalProductCategory } from "./product-taxonomy";
+import { applyProductFilters, buildPopulatedCategoryTree, deriveProductTaxonomy, isCanonicalProductCategory } from "./product-taxonomy";
 
 const ganpati: GridProduct = {
   id: "ganpati",
@@ -39,6 +39,15 @@ describe("catalog search matching", () => {
 describe("homepage merchandising categories", () => {
   it.each(["Hoodies", "Full-Sleeve T-shirt", "Bottomwear", "Half-Shirts", "T-Shirts", "Dresses", "Ethnic Wear", "Jewelry", "Caps", "Sweatshirts"])("keeps the existing canonical category %s", (category) => {
     expect(isCanonicalProductCategory(category)).toBe(true);
+  });
+
+  describe("populated category routes", () => {
+    it("does not expose canonical subcategory filters with no matching products", () => {
+      const categories = buildPopulatedCategoryTree([ganpati]);
+      const tShirts = categories.find((category) => category.slug === "t-shirts");
+
+      expect(tShirts?.subCategories.map((subCategory) => subCategory.slug)).toEqual(["devotional"]);
+    });
   });
 
   it("does not promote raw fallback product types into carousel categories", () => {

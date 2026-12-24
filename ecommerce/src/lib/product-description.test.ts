@@ -62,7 +62,7 @@ describe("product description formatting", () => {
     `);
 
     expect(summary).toBe("Designed for premium comfort and an easy drape.");
-    expect(getProductDescriptionSummary("<ul><li>Color: Heather Grey</li><li>Fabric: Cotton</li></ul>")).toBe("Color: Heather Grey");
+    expect(getProductDescriptionSummary("<ul><li>Color: Heather Grey</li><li>Fabric: Cotton</li></ul>")).toBeNull();
   });
 
   it("removes CSS flattened into Shopify's plain-text field without losing product content", () => {

@@ -43,6 +43,7 @@ type ShopifyProductsResponse = {
           tags: string[];
           /** ISO-8601 date-time when the product was first published to the storefront. */
           publishedAt: string;
+          updatedAt?: string;
           fitCustom?: {
             value: string;
           } | null;
@@ -182,6 +183,7 @@ const productsQuery = `#graphql
           productType
           tags
           publishedAt
+          updatedAt
           fitCustom: metafield(namespace: "custom", key: "fit") {
             value
           }
@@ -960,6 +962,7 @@ const productsSummaryQuery = `#graphql
           productType
           tags
           publishedAt
+          updatedAt
           description
           descriptionHtml
           options {
@@ -996,6 +999,7 @@ export const productByHandleQuery = `#graphql
       title
       productType
       tags
+      updatedAt
       publishedAt
       fitCustom: metafield(namespace: "custom", key: "fit") {
         value
@@ -1131,6 +1135,7 @@ export const collectionProductsSummaryQuery = `#graphql
             productType
             tags
             publishedAt
+            updatedAt
             description
             descriptionHtml
             featuredImage {
@@ -1390,6 +1395,7 @@ function mapStorefrontProductNode(node: ShopifyProductNode): GridProduct {
     handle: node.handle,
     tags: node.tags,
     publishedAt: node.publishedAt ?? undefined,
+    updatedAt: node.updatedAt ?? undefined,
     fit: productFit,
     productType: node.productType,
     category: taxonomy.category,
@@ -1407,8 +1413,7 @@ function mapStorefrontProductNode(node: ShopifyProductNode): GridProduct {
     galleryImages: allProductImages,
     productMedia,
     description:
-      descriptionText ||
-      "Discover premium craftsmanship and modern elegance in this signature piece.",
+      descriptionText,
     descriptionHtml: descriptionHtml || undefined,
     optionGroups: (node.options ?? []).map((option) => ({
       name: option.name,

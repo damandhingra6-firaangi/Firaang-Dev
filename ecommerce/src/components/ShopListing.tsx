@@ -20,6 +20,7 @@ import { useUiStore } from "@/store/useUiStore";
 
 type ShopListingProps = {
   products: GridProduct[];
+  categoryOptions?: ReturnType<typeof buildCategoryTree>;
   initialQuery?: string;
   initialCategory?: string;
   initialSubCategory?: string;
@@ -126,6 +127,7 @@ function isProductInStock(product: GridProduct) {
 
 export default function ShopListing({
   products,
+  categoryOptions,
   initialQuery = "",
   initialCategory = "",
   initialSubCategory = "",
@@ -163,7 +165,10 @@ export default function ShopListing({
   const displayCurrency = useUiStore((state) => state.currency);
 
   const wishlistIds = getWishlistIds(wishlist);
-  const categoryTree = useMemo(() => buildCategoryTree(products), [products]);
+  const categoryTree = useMemo(
+    () => categoryOptions ?? buildCategoryTree(products),
+    [categoryOptions, products],
+  );
   const listingScopeKey = `${initialCollection}::${initialCategory}::${initialSubCategory}::${initialAudience}::${initialQuery}`;
   const previousListingScopeKeyRef = useRef<string | null>(null);
 

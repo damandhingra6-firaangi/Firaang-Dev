@@ -3,7 +3,7 @@ import type { GridProduct } from "./catalog";
 import { buildProductSchema } from "./structured-data";
 
 describe("product structured data", () => {
-  it("omits product sku when no real Shopify SKU is available and includes valid merchant and shipping policy details", async () => {
+  it("omits review schema and avoids fixed shipping claims", () => {
     const product: GridProduct = {
       id: "gid://shopify/Product/123456789012345",
       handle: "rose-gold-rimmed-sculpted-glass-tote",
@@ -29,39 +29,19 @@ describe("product structured data", () => {
       ],
     };
 
-    const schema = await buildProductSchema(product, "https://firaang.com/products/rose-gold-rimmed-sculpted-glass-tote");
+    const schema = buildProductSchema(product, "https://firaang.com/products/rose-gold-rimmed-sculpted-glass-tote");
 
     expect(schema).not.toHaveProperty("sku");
-    expect(schema.aggregateRating).toMatchObject({
-      "@type": "AggregateRating",
-      ratingValue: expect.any(Number),
-      reviewCount: expect.any(Number),
-    });
-    expect(Array.isArray(schema.review)).toBe(true);
+    expect(schema).not.toHaveProperty("aggregateRating");
+    expect(schema).not.toHaveProperty("review");
     expect(schema.offers).toMatchObject({
       "@type": "Offer",
       priceCurrency: "INR",
+      price: 2499,
       availability: "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
     });
-    expect(schema.offers.shippingDetails).toMatchObject({
-      "@type": "OfferShippingDetails",
-      shippingDestination: {
-        "@type": "DefinedRegion",
-        addressCountry: "IN",
-      },
-      shippingRate: {
-        "@type": "MonetaryAmount",
-        currency: "INR",
-      },
-      deliveryTime: {
-        "@type": "ShippingDeliveryTime",
-        transitTime: {
-          "@type": "QuantitativeValue",
-          unitCode: "DAY",
-        },
-      },
-    });
+    expect(schema.offers).not.toHaveProperty("shippingDetails");
     expect(schema.offers.hasMerchantReturnPolicy).toMatchObject({
       "@type": "MerchantReturnPolicy",
       applicableCountry: "IN",
@@ -73,7 +53,6 @@ describe("product structured data", () => {
     expect(schema.offers.hasMerchantReturnPolicy).not.toHaveProperty("returnFees");
     expect(schema.offers.hasMerchantReturnPolicy).not.toHaveProperty("returnMethod");
     expect(schema.offers.hasMerchantReturnPolicy).not.toHaveProperty("merchantReturnDays");
-    expect(schema.offers.shippingDetails).not.toHaveProperty("applicableRegion");
   });
 
   it.each([
@@ -81,7 +60,7 @@ describe("product structured data", () => {
     { handle: "printed-hoodie", priceAmount: 2499, currencyCode: "INR", availableForSale: false },
     { handle: "printed-tote", priceAmount: 1299, currencyCode: "INR", availableForSale: true },
     { handle: "alternate-currency", priceAmount: 29, currencyCode: "USD", availableForSale: true },
-  ])("serializes the same policy without invented fees for $handle", async ({ handle, priceAmount, currencyCode, availableForSale }) => {
+  ])("serializes the same policy without invented fees for $handle", ({ handle, priceAmount, currencyCode, availableForSale }) => {
     const product: GridProduct = {
       id: handle,
       handle,
@@ -105,7 +84,7 @@ describe("product structured data", () => {
       }],
     };
     const productUrl = `https://firaang.com/products/${handle}`;
-    const schema = JSON.parse(JSON.stringify(await buildProductSchema(product, productUrl)));
+    const schema = JSON.parse(JSON.stringify(buildProductSchema(product, productUrl)));
 
     expect(schema.offers.hasMerchantReturnPolicy).toEqual({
       "@type": "MerchantReturnPolicy",
@@ -121,6 +100,7 @@ describe("product structured data", () => {
       url: productUrl,
       availability: `https://schema.org/${availableForSale ? "InStock" : "OutOfStock"}`,
     });
-    expect(schema.offers.shippingDetails.shippingRate.currency).toBe("INR");
+    expect(schema.offers).not.toHaveProperty("shippingDetails");
   });
+
 });

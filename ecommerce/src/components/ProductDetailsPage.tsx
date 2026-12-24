@@ -101,44 +101,6 @@ type ImageCandidate = {
   label: string;
 };
 
-const FALLBACK_REVIEWS: ProductReviewRecord[] = [
-  {
-    id: "demo-review-1",
-    productId: "demo",
-    productHandle: "demo",
-    productName: "Firaang Signature",
-    reviewerName: "Aaravi",
-    rating: 5,
-    title: "Excellent finish and fit",
-    message: "The fabric feels premium, the stitching is clean, and the fit looks polished straight out of the box.",
-    createdAt: new Date(Date.now() - 86400000 * 4).toISOString(),
-    verifiedPurchase: true,
-  },
-  {
-    id: "demo-review-2",
-    productId: "demo",
-    productHandle: "demo",
-    productName: "Firaang Signature",
-    reviewerName: "Mehul",
-    rating: 4,
-    title: "Looks premium on wear",
-    message: "The product photos match the actual look well. It has a refined feel and the delivery was quick.",
-    createdAt: new Date(Date.now() - 86400000 * 7).toISOString(),
-    verifiedPurchase: true,
-  },
-  {
-    id: "demo-review-3",
-    productId: "demo",
-    productHandle: "demo",
-    productName: "Firaang Signature",
-    reviewerName: "Ishita",
-    rating: 5,
-    title: "Worth the price",
-    message: "The product has a nice premium touch, holds shape well, and works for both daily and occasion wear.",
-    createdAt: new Date(Date.now() - 86400000 * 11).toISOString(),
-  },
-];
-
 function normalizeSizeLabel(value: string) {
   const normalized = value.trim().toUpperCase().replace(/\s+/g, "");
   if (normalized === "2XL") return "XXL";
@@ -637,8 +599,8 @@ export default function ProductDetailsPage({ product, catalogProducts }: Product
 
   const previewIndex = Math.max(0, galleryItems.findIndex((item) => item.id === activeMedia?.id));
   const sizeChartImage = galleryItems.length > 0 ? galleryItems[galleryItems.length - 1]?.src ?? null : null;
-  const reviewSource = reviews.length > 0 ? reviews : FALLBACK_REVIEWS;
-  const averageRating = reviewSource.reduce((sum, item) => sum + item.rating, 0) / Math.max(1, reviewSource.length);
+  const reviewSource = reviews;
+  const averageRating = reviewSource.reduce((sum, item) => sum + item.rating, 0) / (reviewSource.length || 1);
   const reviewDistribution = buildDistribution(reviewSource);
 
   const similarProducts = useMemo(() => {
@@ -1102,12 +1064,21 @@ export default function ProductDetailsPage({ product, catalogProducts }: Product
               </div>
             </SectionShell>
 
-            <SectionShell title="Ratings & Reviews" subtitle="Average rating, distribution, and customer opinions.">
+            <SectionShell
+              title="Ratings & Reviews"
+              subtitle={reviewSource.length > 0 ? "Average rating, distribution, and customer opinions." : "Be the first to share your experience."}
+            >
               <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
                 <div className="rounded-3xl border border-[#eaded3] bg-white p-4 text-center md:p-5">
-                  <p className="text-5xl font-semibold text-[var(--page-fg)]">{averageRating.toFixed(1)}</p>
-                  <div className="mt-3 flex items-center justify-center gap-1">{renderStars(averageRating)}</div>
-                  <p className="mt-3 text-sm text-[#685d57]">{reviewSource.length.toLocaleString()} reviews</p>
+                  {reviewSource.length > 0 ? (
+                    <>
+                      <p className="text-5xl font-semibold text-[var(--page-fg)]">{averageRating.toFixed(1)}</p>
+                      <div className="mt-3 flex items-center justify-center gap-1">{renderStars(averageRating)}</div>
+                      <p className="mt-3 text-sm text-[#685d57]">{reviewSource.length.toLocaleString()} reviews</p>
+                    </>
+                  ) : (
+                    <p className="py-6 text-sm text-[#685d57]">No reviews yet.</p>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -1124,20 +1095,24 @@ export default function ProductDetailsPage({ product, catalogProducts }: Product
                   </button>
                 </div>
 
-                <div className="space-y-3 rounded-3xl border border-[#eaded3] bg-white p-4 md:p-5">
-                  {reviewDistribution.map((item) => (
-                    <div key={item.rating} className="flex items-center gap-3 text-sm">
-                      <div className="flex w-14 items-center gap-1 text-[#625751]">
-                        <span>{item.rating}</span>
-                        <Star className="h-3.5 w-3.5 fill-[var(--gold)] text-[var(--gold)]" />
+                {reviewSource.length > 0 ? (
+                  <div className="space-y-3 rounded-3xl border border-[#eaded3] bg-white p-4 md:p-5">
+                    {reviewDistribution.map((item) => (
+                      <div key={item.rating} className="flex items-center gap-3 text-sm">
+                        <div className="flex w-14 items-center gap-1 text-[#625751]">
+                          <span>{item.rating}</span>
+                          <Star className="h-3.5 w-3.5 fill-[var(--gold)] text-[var(--gold)]" />
+                        </div>
+                        <div className="h-2 flex-1 rounded-full bg-[#f3e7df]">
+                          <div className="h-2 rounded-full bg-[var(--secondary)]" style={{ width: `${Math.max(8, item.percentage)}%` }} />
+                        </div>
+                        <span className="w-10 text-right text-[#6f6159]">{item.count}</span>
                       </div>
-                      <div className="h-2 flex-1 rounded-full bg-[#f3e7df]">
-                        <div className="h-2 rounded-full bg-[var(--secondary)]" style={{ width: `${Math.max(8, item.percentage)}%` }} />
-                      </div>
-                      <span className="w-10 text-right text-[#6f6159]">{item.count}</span>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="self-center text-sm text-[#685d57]">Review ratings will appear here.</p>
+                )}
               </div>
 
               <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -1257,13 +1232,19 @@ export default function ProductDetailsPage({ product, catalogProducts }: Product
               <p className="text-sm font-medium uppercase tracking-[0.16em] text-[#8b7d75]">{getSubtitle(product)}</p>
               <h1 className="mt-2 text-3xl font-semibold leading-tight text-[var(--page-fg)] md:text-[2.55rem]">{product.name}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-[#655a54]">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f6eee4] px-3 py-1 font-medium text-[#594e48]">
-                  <Star className="h-4 w-4 fill-[var(--gold)] text-[var(--gold)]" />
-                  {averageRating.toFixed(1)}
-                </span>
-                <span>{reviewSource.length.toLocaleString()} ratings</span>
-                <span>•</span>
-                <span>{reviewSource.length.toLocaleString()} reviews</span>
+                {reviewSource.length > 0 ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f6eee4] px-3 py-1 font-medium text-[#594e48]">
+                      <Star className="h-4 w-4 fill-[var(--gold)] text-[var(--gold)]" />
+                      {averageRating.toFixed(1)}
+                    </span>
+                    <span>{reviewSource.length.toLocaleString()} ratings</span>
+                    <span>•</span>
+                    <span>{reviewSource.length.toLocaleString()} reviews</span>
+                  </>
+                ) : (
+                  <span>No reviews yet</span>
+                )}
               </div>
             </div>
 
@@ -1424,12 +1405,21 @@ export default function ProductDetailsPage({ product, catalogProducts }: Product
             </div>
           </SectionShell>
 
-          <SectionShell title="Ratings & Reviews" subtitle="Average rating, distribution, and customer opinions.">
+          <SectionShell
+            title="Ratings & Reviews"
+            subtitle={reviewSource.length > 0 ? "Average rating, distribution, and customer opinions." : "Be the first to share your experience."}
+          >
             <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
               <div className="rounded-3xl border border-[#eaded3] bg-white p-4 text-center md:p-5">
-                <p className="text-5xl font-semibold text-[var(--page-fg)]">{averageRating.toFixed(1)}</p>
-                <div className="mt-3 flex items-center justify-center gap-1">{renderStars(averageRating)}</div>
-                <p className="mt-3 text-sm text-[#685d57]">{reviewSource.length.toLocaleString()} reviews</p>
+                {reviewSource.length > 0 ? (
+                  <>
+                    <p className="text-5xl font-semibold text-[var(--page-fg)]">{averageRating.toFixed(1)}</p>
+                    <div className="mt-3 flex items-center justify-center gap-1">{renderStars(averageRating)}</div>
+                    <p className="mt-3 text-sm text-[#685d57]">{reviewSource.length.toLocaleString()} reviews</p>
+                  </>
+                ) : (
+                  <p className="py-6 text-sm text-[#685d57]">No reviews yet.</p>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -1446,20 +1436,24 @@ export default function ProductDetailsPage({ product, catalogProducts }: Product
                 </button>
               </div>
 
-              <div className="space-y-3 rounded-3xl border border-[#eaded3] bg-white p-4 md:p-5">
-                {reviewDistribution.map((item) => (
-                  <div key={item.rating} className="flex items-center gap-3 text-sm">
-                    <div className="flex w-14 items-center gap-1 text-[#625751]">
-                      <span>{item.rating}</span>
-                      <Star className="h-3.5 w-3.5 fill-[var(--gold)] text-[var(--gold)]" />
+              {reviewSource.length > 0 ? (
+                <div className="space-y-3 rounded-3xl border border-[#eaded3] bg-white p-4 md:p-5">
+                  {reviewDistribution.map((item) => (
+                    <div key={item.rating} className="flex items-center gap-3 text-sm">
+                      <div className="flex w-14 items-center gap-1 text-[#625751]">
+                        <span>{item.rating}</span>
+                        <Star className="h-3.5 w-3.5 fill-[var(--gold)] text-[var(--gold)]" />
+                      </div>
+                      <div className="h-2 flex-1 rounded-full bg-[#f3e7df]">
+                        <div className="h-2 rounded-full bg-[var(--secondary)]" style={{ width: `${Math.max(8, item.percentage)}%` }} />
+                      </div>
+                      <span className="w-10 text-right text-[#6f6159]">{item.count}</span>
                     </div>
-                    <div className="h-2 flex-1 rounded-full bg-[#f3e7df]">
-                      <div className="h-2 rounded-full bg-[var(--secondary)]" style={{ width: `${Math.max(8, item.percentage)}%` }} />
-                    </div>
-                    <span className="w-10 text-right text-[#6f6159]">{item.count}</span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="self-center text-sm text-[#685d57]">Review ratings will appear here.</p>
+              )}
             </div>
 
             <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">

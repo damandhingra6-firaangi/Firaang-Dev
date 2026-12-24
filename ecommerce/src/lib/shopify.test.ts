@@ -330,6 +330,7 @@ describe("collection lookup normalization", () => {
               productType: "Apparel",
               tags: ["new"],
               publishedAt: "2025-01-01T00:00:00Z",
+              updatedAt: "2026-02-01T00:00:00Z",
               description: "A simple tee.",
               descriptionHtml: "<style>a { color: red; }</style><p>A <strong>simple</strong> tee.</p>",
               featuredImage: { url: "https://cdn.example.com/1.jpg", altText: "Classic Tee" },
@@ -376,6 +377,7 @@ describe("collection lookup normalization", () => {
     expect(product?.handle).toBe("classic-tee");
     expect(product?.name).toBe("Classic Tee");
     expect(product?.description).toBe("A simple tee.");
+    expect(product?.updatedAt).toBe("2026-02-01T00:00:00Z");
     expect(product?.descriptionHtml).toBe("<p>A <strong>simple</strong> tee.</p>");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({

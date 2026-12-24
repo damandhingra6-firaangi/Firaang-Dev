@@ -13,19 +13,19 @@ export function middleware(request: NextRequest) {
   const proto = forwardedProto.split(",")[0]?.trim().toLowerCase() ?? "http";
 
   const isLocalHost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  const isLegacyProductDetail = /^\/product\/[^/]+\/?$/.test(request.nextUrl.pathname);
 
-  if (request.nextUrl.pathname === "/product" || request.nextUrl.pathname === "/product/") {
-    const listingRedirect = new URL(request.url);
-    listingRedirect.pathname = "/products";
+  if (request.nextUrl.pathname === "/exchange-return" || request.nextUrl.pathname === "/exchange-return/") {
+    const policyUrl = new URL("/pod-policy", request.url);
     if (!isLocalHost) {
-      listingRedirect.protocol = "https:";
-      listingRedirect.hostname = PREFERRED_HOSTNAME;
-      listingRedirect.port = "";
+      policyUrl.protocol = "https:";
+      policyUrl.hostname = PREFERRED_HOSTNAME;
+      policyUrl.port = "";
     }
-    return NextResponse.redirect(listingRedirect, 301);
+    return NextResponse.redirect(policyUrl, 308);
   }
 
-  const productRedirect = resolveShopifyProductUrl(request.nextUrl);
+  const productRedirect = isLegacyProductDetail ? null : resolveShopifyProductUrl(request.nextUrl);
   if (productRedirect) {
     if (!isLocalHost) {
       productRedirect.protocol = "https:";
@@ -39,17 +39,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (request.nextUrl.pathname === "/&" || request.nextUrl.pathname === "/$") {
-    const redirectUrl = new URL("/", request.url);
-    redirectUrl.hostname = PREFERRED_HOSTNAME;
-    redirectUrl.protocol = "https:";
-    return NextResponse.redirect(redirectUrl, 308);
-  }
-
   const needsWww = hostname !== PREFERRED_HOSTNAME;
   const needsHttps = proto !== "https";
 
-  if (!needsWww && !needsHttps) {
+  if (isLegacyProductDetail || (!needsWww && !needsHttps)) {
     return NextResponse.next();
   }
 
@@ -62,5 +55,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|site.webmanifest).*)"],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

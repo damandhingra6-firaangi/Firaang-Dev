@@ -391,3 +391,16 @@ export function buildCategoryTree(products: GridProduct[]) {
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export function buildPopulatedCategoryTree(products: GridProduct[]) {
+  return buildCategoryTree(products).map((category) => ({
+    ...category,
+    subCategories: category.subCategories.filter((subCategory) =>
+      products.some(
+        (product) =>
+          (product.categorySlug ?? slugify(product.category ?? "")).toLowerCase() === category.slug.toLowerCase() &&
+          (product.subCategorySlug ?? slugify(product.subCategory ?? "")).toLowerCase() === subCategory.slug.toLowerCase(),
+      ),
+    ),
+  }));
+}
